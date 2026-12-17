@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="타임스캔" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>타임스캔 (TimeScan) - AI 시계 진품/가품 판독 · 시세 조회 &amp; 중고장터</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand-logo" data-nav="scanner">
+        <img src="./icon.svg" alt="TimeScan" class="logo-icon" />
+        <div>
+          <span class="brand-title">TimeScan <span class="brand-ko">타임스캔</span></span>
+          <span class="brand-sub">AI 시계 진위·시세 판독 &amp; 중저가 전문 거래소</span>
+        </div>
+      </div>
+
+      <nav class="desktop-nav">
+        <button class="nav-btn active" data-nav="scanner">🛡️ AI 시세·가품 판독</button>
+        <button class="nav-btn" data-nav="market">⌚ 중고시계 장터 <span id="marketCountBadge" class="pill-count">8</span></button>
+        <button class="nav-btn" data-nav="catalog">📊 시세·구별 도감</button>
+        <button class="nav-btn" data-nav="sell">➕ 내 시계 판매</button>
+      </nav>
+
+      <div class="header-actions">
+        <button id="btnOpenAppGuide" class="btn-secondary btn-sm">📲 어플 설치</button>
+        <button id="btnApiKeyModal" class="btn-ai-status" title="Gemini AI 비전 키 설정">
+          <span id="aiStatusDot" class="status-dot demo"></span>
+          <span id="aiStatusText">AI 설정</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- ==================== TAB 1: AI 시계 시세 & 진품/가품 스캐너 ==================== -->
+    <section id="tab-scanner" class="tab-panel active">
+      <div class="hero-banner">
+        <div class="hero-text">
+          <span class="eyebrow-badge">AI 시세 감정 + 진품/가품(짝퉁) 정밀 스크리닝</span>
+          <h1>시계 사진을 찍으면<br /><span class="highlight">신품가·중고 시세</span>와 <span class="highlight">가품 위험 여부</span>를 한번에 판독합니다</h1>
+          <p>정면 다이얼 사진은 물론 <strong>뒷면(케이스백/무브먼트)</strong>과 <strong>보증서 사진</strong>을 함께 올리면 복제 무브먼트·폰트 불일치 등 중저가 시계 가품 징후를 더욱 정밀하게 잡아냅니다.</p>
+        </div>
+      </div>
+
+      <div class="scanner-grid">
+        <!-- 좌측: 정면 + 뒷면 + 보증서 촬영/업로드 패널 -->
+        <div class="card upload-card">
+          <div class="card-header-row">
+            <h2>1. 정면 다이얼 사진 촬영 · 캡처 붙여넣기</h2>
+            <span class="hint-tag">⌨️ Ctrl+V 즉시 붙여넣기</span>
+          </div>
+
+          <div id="dropZone" class="drop-zone">
+            <div id="previewEmpty" class="drop-empty">
+              <div class="scan-frame-icon">⌚</div>
+              <p class="drop-title">시계 사진을 끌어다 놓거나 캡처 후 <kbd>Ctrl</kbd>+<kbd>V</kbd> 하세요</p>
+              <p class="drop-desc">당근·번개장터·카페 매물 화면을 캡처(<code>Win+Shift+S</code>)한 뒤 바로 붙여넣으면 즉시 시세와 가품 여부를 분석합니다.</p>
+              <div class="upload-btn-group">
+                <button type="button" id="btnPasteClipboard" class="btn-paste">
+                  📋 캡처 바로 붙여넣기
+                </button>
+                <label class="btn-primary">
+                  📷 카메라 촬영
+                  <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden />
+                </label>
+                <label class="btn-secondary">
+                  🖼️ 파일 선택
+                  <input type="file" id="fileInput" accept="image/*" hidden />
+                </label>
+              </div>
+            </div>
+
+            <div id="previewLoaded" class="preview-loaded hidden">
+              <div class="preview-img-wrap">
+                <div id="previewVisualBox" class="preview-visual-box"></div>
+                <div id="scanLaser" class="scan-laser hidden"></div>
+              </div>
+              <div class="preview-toolbar">
+                <span id="previewFileName" class="file-label">선택된 시계 이미지</span>
+                <div class="preview-actions">
+                  <button type="button" id="btnPasteReplace" class="btn-paste btn-sm">📋 새 캡처 붙여넣기</button>
+                  <label class="btn-ghost btn-sm">
+                    파일 변경
+                    <input type="file" id="reuploadInput" accept="image/*" hidden />
+                  </label>
+                  <button id="btnReAnalyze" class="btn-primary btn-sm">🛡️ 재판독</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 정밀 가품 감별용 추가 사진 슬롯 (뒷면 케이스백 + 보증서) -->
+          <div class="auth-extra-upload">
+            <div class="extra-head">
+              <strong>🛡️ 가품 판독 정확도 높이기 (선택 추가 · 캡처 붙여넣기 가능)</strong>
+              <span>뒷면 무브먼트·각인 사진을 넣으면 짝퉁 감별력이 크게 올라갑니다</span>
+            </div>
+            <div class="sub-photo-slots">
+              <div class="sub-slot-wrap">
+                <label class="sub-slot" id="slotBackLabel">
+                  <input type="file" id="backPhotoInput" accept="image/*" capture="environment" hidden />
+                  <div id="backSlotThumb" class="sub-slot-thumb">⚙️</div>
+                  <div class="sub-slot-info">
+                    <strong>② 뒷면 (케이스백/무브먼트)</strong>
+                    <span id="backSlotStatus">사진 선택 또는 캡처 붙여넣기</span>
+                  </div>
+                </label>
+                <button type="button" id="btnPasteBack" class="btn-slot-paste" title="클립보드 캡처를 뒷면 사진으로 붙여넣기">📋 붙여넣기</button>
+              </div>
+
+              <div class="sub-slot-wrap">
+                <label class="sub-slot" id="slotCertLabel">
+                  <input type="file" id="certPhotoInput" accept="image/*" capture="environment" hidden />
+                  <div id="certSlotThumb" class="sub-slot-thumb">🪪</div>
+                  <div class="sub-slot-info">
+                    <strong>③ 정품 보증서 / 시리얼 카드</strong>
+                    <span id="certSlotStatus">사진 선택 또는 캡처 붙여넣기</span>
+                  </div>
+                </label>
+                <button type="button" id="btnPasteCert" class="btn-slot-paste" title="클립보드 캡처를 보증서 사진으로 붙여넣기">📋 붙여넣기</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 원클릭 샘플 스캔 (정품 6종 + 가품 적발 시뮬레이션 1종) -->
+          <div class="sample-section">
+            <div class="sample-header">
+              <span>⚡ 원클릭 AI 시세 &amp; 진품/가품 판독 체험</span>
+            </div>
+            <div class="sample-chips">
+              <button class="sample-chip" data-preset="tissot-prx-80">티쏘 PRX 파워매틱 80</button>
+              <button class="sample-chip" data-preset="hamilton-murph-38">해밀턴 머피 38mm</button>
+              <button class="sample-chip" data-preset="seiko-5-gmt">세이코 5 스포츠 GMT</button>
+              <button class="sample-chip" data-preset="seiko-seitona">세이코 세이토나 판다</button>
+              <button class="sample-chip" data-preset="gshock-gmb2100">지샥 풀메탈 카시옥</button>
+              <button class="sample-chip" data-preset="citizen-tsuyosa">시티즌 츠요사</button>
+              <button class="sample-chip fake-demo-chip" data-preset="fake-prx-demo">🚨 가품(짝퉁) 적발 테스트</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 우측: AI 진품/가품 판독 & 시세 결과 패널 -->
+        <div class="card result-card">
+          <div id="resultPlaceholder" class="result-placeholder">
+            <div class="placeholder-graphic">🛡️</div>
+            <h3>시계 사진을 올리거나 좌측 체험 버튼을 눌러보세요</h3>
+            <p>AI가 시계 모델과 <strong>신품 정가 vs 중고 적정 시세</strong>는 물론,<br /><strong>다이얼·날짜창·무브먼트 구조 기반 가품(짝퉁) 위험 여부</strong>까지 동시에 알려드립니다.</p>
+            <ul class="feature-checklist">
+              <li>🛡️ 4대 핵심 부위(로고 폰트·날짜창·뒷백 무브먼트·시리얼) 진위 대조</li>
+              <li>🚨 가품 의심 판정 시 경고 리포트 표시 및 중고장터 등록 자동 차단</li>
+              <li>📖 모델별 실제 직거래 필수 짝퉁 구별법 족보 자동 제시</li>
+              <li>💰 풀박스 유무 · S/A/B급 상태별 실시간 중고 적정가 계산</li>
+            </ul>
+          </div>
+
+          <div id="resultLoading" class="result-loading hidden">
+            <div class="spinner"></div>
+            <h3>AI가 시계 스펙·중고 시세 및 가품 징후를 정밀 대조 중입니다...</h3>
+            <p>다이얼 로고 비율, 날짜창 위치, 무브먼트 레퍼런스 및 국내 실거래 데이터를 분석하고 있습니다.</p>
+          </div>
+
+          <div id="resultContent" class="result-content hidden">
+            <!-- ⚡ 앱 전환 사전 검증용 실시간 성능 측정 바 -->
+            <div id="perfTelemetryBar" class="perf-telemetry-bar">
+              <span>⚡ <strong>성능 테스트 측정</strong></span>
+              <span id="perfImgStat">이미지 처리: 샘플 SVG (0ms)</span>
+              <span id="perfApiStat">AI 판독 속도: -- ms</span>
+            </div>
+
+            <div class="result-top-badges">
+              <span id="resModeBadge" class="badge-mode">AI 스캔 완료</span>
+              <span id="resConfidence" class="badge-conf">모델 일치율 96%</span>
+            </div>
+
+            <div class="watch-identity">
+              <span id="resBrand" class="watch-brand">티쏘 (Tissot)</span>
+              <h2 id="resModel" class="watch-model">PRX 파워매틱 80 아이스블루/네이비</h2>
+              <span id="resRef" class="watch-ref">Ref. T137.407.11.041.00</span>
+            </div>
+
+            <!-- ========== 🛡️ AI 진품 / 가품 판독 리포트 박스 ========== -->
+            <div id="authVerdictBox" class="auth-verdict-box authentic">
+              <div class="auth-verdict-header">
+                <div class="auth-title-row">
+                  <span id="authVerdictIcon" class="auth-icon">🟢</span>
+                  <div>
+                    <strong id="authVerdictTitle" class="auth-verdict-title">정품 가능성 높음 (정상 일치)</strong>
+                    <p id="authHeadline" class="auth-headline">정면 외관(다이얼·핸즈·인덱스) 정품 레퍼런스와 일치합니다.</p>
+                  </div>
+                </div>
+                <div class="auth-score-pill">
+                  <span class="score-label">정품 일치도</span>
+                  <strong id="authScoreVal">94%</strong>
+                </div>
+              </div>
+
+              <div id="authChecksGrid" class="auth-checks-grid"></div>
+
+              <div class="auth-tips-box">
+                <strong>🔎 이 모델 직거래 시 필수 짝퉁 구별 포인트</strong>
+                <ul id="authTipsList" class="auth-tips-list"></ul>
+              </div>
+              <p class="auth-disclaimer">* 사진 기반 AI 1차 진위 스크리닝 결과이며, 고가 거래 시 공식 서비스센터 또는 시리얼 조회를 병행하세요.</p>
+            </div>
+
+            <div class="spec-grid">
+              <div class="spec-box">
+                <span class="spec-label">구동 방식</span>
+                <strong id="resMovement">오토매틱</strong>
+              </div>
+              <div class="spec-box">
+                <span class="spec-label">케이스 크기</span>
+                <strong id="resCaseMm">40mm</strong>
+              </div>
+              <div class="spec-box">
+                <span class="spec-label">방수 성능</span>
+                <strong id="resWater">100m</strong>
+              </div>
+              <div class="spec-box">
+                <span class="spec-label">글래스</span>
+                <strong id="resCrystal">사파이어</strong>
+              </div>
+            </div>
+
+            <!-- 신품 정가 vs 중고 적정 시세 비교 박스 -->
+            <div class="price-compare-panel">
+              <div class="price-col retail">
+                <span class="price-tag-label">정품 공식 신품 정가</span>
+                <strong id="resRetailPrice" class="price-val muted">1,050,000원</strong>
+                <span id="resRetentionBadge" class="sub-stat">중고 감가 -39%</span>
+              </div>
+              <div class="price-vs-arrow">VS</div>
+              <div class="price-col used">
+                <span id="usedPriceLabel" class="price-tag-label">정품 기준 맞춤 중고 적정가</span>
+                <strong id="resAdjustedPrice" class="price-val accent">640,000원</strong>
+                <span id="resQuickSellPrice" class="sub-stat">빠른 급처 추천가: 590,000원</span>
+              </div>
+            </div>
+
+            <div class="range-bar-wrap">
+              <div class="range-labels">
+                <span>중고 최저 <strong id="resUsedMin">55만</strong></span>
+                <span>A급 풀셋 평균 <strong id="resUsedAvg">64만</strong></span>
+                <span>극미품 최고 <strong id="resUsedMax">73만</strong></span>
+              </div>
+              <div class="range-track">
+                <div id="rangeMarker" class="range-marker" style="left: 50%;"></div>
+              </div>
+            </div>
+
+            <!-- 상태 / 구성품 실시간 시세 보정 계산기 -->
+            <div class="condition-adjuster">
+              <div class="adj-row">
+                <span class="adj-title">구성품 여부</span>
+                <div class="seg-group" id="boxToggleGroup">
+                  <button type="button" class="seg-btn active" data-box="1">📦 풀셋 (박스+보증서)</button>
+                  <button type="button" class="seg-btn" data-box="0">⌚ 시계 단품 (-10%)</button>
+                </div>
+              </div>
+              <div class="adj-row">
+                <span class="adj-title">시계 상태</span>
+                <div class="seg-group" id="gradeToggleGroup">
+                  <button type="button" class="seg-btn" data-grade="S급">✨ S급 (+8%)</button>
+                  <button type="button" class="seg-btn active" data-grade="A급">👍 A급 (기준)</button>
+                  <button type="button" class="seg-btn" data-grade="B급">🔧 B급 (-14%)</button>
+                </div>
+              </div>
+            </div>
+
+            <p id="resSummary" class="ai-commentary"></p>
+
+            <div class="result-cta-group">
+              <button id="btnSellThisWatch" class="btn-primary btn-lg">
+                🚀 AI 검수 결과와 함께 10초 만에 장터 판매 등록
+              </button>
+              <div class="result-sub-ctas">
+                <button id="btnCopyKarrotText" class="btn-secondary">
+                  📋 당근·번개장터 판매글 복사
+                </button>
+                <button id="btnFindSameBrand" class="btn-ghost">
+                  🔎 같은 브랜드 정품 매물 보기
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: 중고시계 장터 ==================== -->
+    <section id="tab-market" class="tab-panel">
+      <div class="section-head">
+        <div>
+          <h2>⌚ 중저가 시계 전문 중고장터 (AI 가품 스크리닝 적용)</h2>
+          <p>AI 가품 의심 시계는 등록이 자동 차단되며, 매물마다 <strong>AI 정품 일치도 배지</strong>와 <strong>시세 비교</strong>가 제공됩니다.</p>
+        </div>
+        <button class="btn-primary" data-nav="sell">+ 내 시계 등록하기</button>
+      </div>
+
+      <div class="card filter-panel">
+        <div class="filter-top-row">
+          <div class="search-input-wrap">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="marketSearchInput" placeholder="브랜드, 모델명(PRX, 머피, 세이토나), Ref 번호, 지역 검색..." />
+          </div>
+          <select id="filterSort" class="select-input">
+            <option value="latest">최신 등록순</option>
+            <option value="best_deal">🔥 꿀매물순 (시세 대비 저렴)</option>
+            <option value="price_asc">낮은 가격순</option>
+            <option value="price_desc">높은 가격순</option>
+            <option value="popular">찜 많은 인기순</option>
+          </select>
+        </div>
+
+        <div class="brand-pills" id="filterBrandPills">
+          <button class="pill active" data-brand="ALL">전체 브랜드</button>
+          <button class="pill" data-brand="Tissot">티쏘</button>
+          <button class="pill" data-brand="Seiko">세이코</button>
+          <button class="pill" data-brand="Hamilton">해밀턴</button>
+          <button class="pill" data-brand="Citizen">시티즌</button>
+          <button class="pill" data-brand="Casio">카시오/지샥</button>
+          <button class="pill" data-brand="Orient">오리엔트</button>
+          <button class="pill" data-brand="Mido">미도</button>
+          <button class="pill" data-brand="Other">기타</button>
+        </div>
+
+        <div class="watch-detail-filters">
+          <select id="filterMovement" class="select-input">
+            <option value="ALL">구동방식: 전체</option>
+            <option value="오토매틱">⚙️ 오토매틱 (기계식)</option>
+            <option value="쿼츠">🔋 쿼츠 (배터리)</option>
+            <option value="솔라/에코드라이브">☀️ 솔라 / 에코드라이브</option>
+            <option value="수동">🔧 수동 와인딩</option>
+          </select>
+
+          <select id="filterSize" class="select-input">
+            <option value="ALL">케이스 크기: 전체</option>
+            <option value="SMALL">~37mm (컴팩트/남녀공용)</option>
+            <option value="MID">38~40mm (한국인 황금사이즈)</option>
+            <option value="LARGE">41mm 이상 (다이버/오버사이즈)</option>
+          </select>
+
+          <select id="filterPrice" class="select-input">
+            <option value="ALL">가격대: 전체</option>
+            <option value="UNDER30">30만 원 이하</option>
+            <option value="30TO70">30만 ~ 70만 원</option>
+            <option value="70TO120">70만 ~ 120만 원</option>
+            <option value="OVER120">120만 원 이상</option>
+          </select>
+
+          <label class="checkbox-pill">
+            <input type="checkbox" id="filterBoxOnly" />
+            <span>📦 풀박스(보증서)만 보기</span>
+          </label>
+
+          <button id="btnResetFilters" class="btn-ghost btn-sm">필터 초기화</button>
+        </div>
+      </div>
+
+      <div id="marketGrid" class="market-grid"></div>
+    </section>
+
+    <!-- ==================== TAB 3: 시세 & 가품 구별 도감 ==================== -->
+    <section id="tab-catalog" class="tab-panel">
+      <div class="section-head">
+        <div>
+          <h2>📊 한국 중저가 시계 시세 &amp; 짝퉁 구별법 도감</h2>
+          <p>인기 시계 12종의 <strong>신품 정가 vs 중고 평균 시세</strong>와 직거래 시 꼭 봐야 할 <strong>모델별 가품 감별 핵심 족보</strong>입니다.</p>
+        </div>
+      </div>
+
+      <div id="catalogGrid" class="catalog-grid"></div>
+    </section>
+
+    <!-- ==================== TAB 4: 내 시계 판매 등록 ==================== -->
+    <section id="tab-sell" class="tab-panel">
+      <div class="sell-container">
+        <div class="section-head">
+          <div>
+            <h2>➕ 내 시계 중고 매물 등록</h2>
+            <p>AI 시세·가품 스캐너를 먼저 거치면 정품 일치도 점수와 적정 시세가 자동 입력됩니다.</p>
+          </div>
+          <button class="btn-secondary btn-sm" data-nav="scanner">🛡️ AI 가품 검수 먼저 하기</button>
+        </div>
+
+        <form id="sellForm" class="card sell-form">
+          <div class="quick-autofill-bar">
+            <label for="sellCatalogPreset">💡 인기 모델 빠른 스펙·시세 자동채우기:</label>
+            <select id="sellCatalogPreset" class="select-input">
+              <option value="">직접 입력 (또는 모델 선택 시 신품가·중고시세 자동 입력)</option>
+            </select>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label>브랜드 분류 *</label>
+              <select id="sellBrandKey" class="select-input" required>
+                <option value="Tissot">티쏘 (Tissot)</option>
+                <option value="Seiko">세이코 (Seiko)</option>
+                <option value="Hamilton">해밀턴 (Hamilton)</option>
+                <option value="Citizen">시티즌 (Citizen)</option>
+                <option value="Casio">카시오/지샥 (Casio)</option>
+                <option value="Orient">오리엔트 (Orient)</option>
+                <option value="Mido">미도 (Mido)</option>
+                <option value="Other">기타 브랜드</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>표시 브랜드명 *</label>
+              <input type="text" id="sellBrandName" class="text-input" placeholder="예: 티쏘 (Tissot)" value="티쏘 (Tissot)" required />
+            </div>
+
+            <div class="form-group">
+              <label>모델명 *</label>
+              <input type="text" id="sellModelName" class="text-input" placeholder="예: PRX 파워매틱 80 네이비" required />
+            </div>
+
+            <div class="form-group">
+              <label>레퍼런스 번호 (선택)</label>
+              <input type="text" id="sellRefNumber" class="text-input" placeholder="예: T137.407.11.041.00" />
+            </div>
+
+            <div class="form-group">
+              <label>구동 방식 (무브먼트) *</label>
+              <select id="sellMovement" class="select-input">
+                <option value="오토매틱">오토매틱</option>
+                <option value="쿼츠">쿼츠</option>
+                <option value="솔라/에코드라이브">솔라/에코드라이브</option>
+                <option value="수동">수동</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>케이스 크기 (mm) *</label>
+              <input type="number" id="sellCaseMm" class="text-input" value="40" min="20" max="55" required />
+            </div>
+
+            <div class="form-group">
+              <label>컨디션 등급 *</label>
+              <select id="sellCondition" class="select-input">
+                <option value="S급">S급 (미사용 / 실착 극소수)</option>
+                <option value="A급" selected>A급 (미세 생활기스 / 양호)</option>
+                <option value="B급">B급 (사용감 및 찍힘 있음)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>구성품 (박스/보증서) *</label>
+              <select id="sellHasBox" class="select-input">
+                <option value="1" selected>📦 풀셋 (정품 박스 + 보증서 포함)</option>
+                <option value="0">⌚ 단품 (시계 본품만)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>희망 판매 가격 (원) *</label>
+              <input type="number" id="sellPrice" class="text-input highlight-input" placeholder="예: 610000" step="5000" required />
+            </div>
+
+            <div class="form-group">
+              <label>신품 출시 정가 (비교 표시용, 원)</label>
+              <input type="number" id="sellRetailPrice" class="text-input" placeholder="예: 1050000" step="10000" />
+            </div>
+
+            <div class="form-group">
+              <label>평균 중고 시세 (꿀매물 판별용, 원)</label>
+              <input type="number" id="sellUsedAvg" class="text-input" placeholder="예: 640000" step="10000" />
+            </div>
+
+            <div class="form-group">
+              <label>구매 연도</label>
+              <input type="text" id="sellYear" class="text-input" value="2025" placeholder="예: 2025" />
+            </div>
+
+            <div class="form-group">
+              <label>판매자 닉네임 *</label>
+              <input type="text" id="sellSeller" class="text-input" value="내시계컬렉터" required />
+            </div>
+
+            <div class="form-group">
+              <label>직거래 희망 지역 *</label>
+              <input type="text" id="sellLocation" class="text-input" placeholder="예: 서울 강남구 / 택배가능" value="서울 강남구" required />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>실제 시계 사진 첨부 (선택)</label>
+            <div class="sell-photo-row">
+              <label class="btn-secondary btn-sm">
+                📷 시계 사진 업로드
+                <input type="file" id="sellPhotoInput" accept="image/*" hidden />
+              </label>
+              <span id="sellPhotoStatus" class="muted-text">선택된 사진 없음</span>
+            </div>
+            <div id="sellPhotoPreview" class="sell-photo-preview hidden"></div>
+          </div>
+
+          <div class="form-group">
+            <label>상세 상태 및 정품 구매처 설명 *</label>
+            <textarea id="sellDescription" rows="4" class="text-input" placeholder="공식 백화점/면세점 구매처, 시리얼 등록 여부, 여분 코 유무, 기스 상태, 직거래/택배 방식을 적어주세요." required></textarea>
+          </div>
+
+          <button type="submit" class="btn-primary btn-lg full-width">✅ 중고장터에 정품 매물 등록하기</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- 모바일 전용 하단 앱 탭바 -->
+  <nav class="mobile-bottom-nav">
+    <button class="mob-tab" data-nav="market">
+      <span class="mob-icon">⌚</span>
+      <span>중고장터</span>
+    </button>
+    <button class="mob-tab" data-nav="catalog">
+      <span class="mob-icon">📊</span>
+      <span>시세·구별법</span>
+    </button>
+    <button class="mob-tab mob-scan-fab active" data-nav="scanner">
+      <span class="fab-circle">🛡️</span>
+      <span>시세·가품판독</span>
+    </button>
+    <button class="mob-tab" data-nav="sell">
+      <span class="mob-icon">➕</span>
+      <span>판매등록</span>
+    </button>
+    <button class="mob-tab" id="mobBtnApiKey">
+      <span class="mob-icon">🔑</span>
+      <span>AI설정</span>
+    </button>
+  </nav>
+
+  <!-- 매물 상세 & 구매 문의 채팅 모달 -->
+  <div id="listingModal" class="modal-backdrop hidden">
+    <div class="modal-card modal-lg">
+      <button class="modal-close" id="closeListingModal">✕</button>
+      <div id="listingModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Gemini AI API Key 설정 모달 -->
+  <div id="apiKeyModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <button class="modal-close" id="closeApiKeyModal">✕</button>
+      <h3>🔑 실시간 Gemini 4 비전 가품·시세 AI 설정</h3>
+      <p class="modal-desc">
+        기본 상태에서도 <strong>12종 인기 시계 샘플 &amp; 가품 적발 시뮬레이션 모드</strong>를 즉시 체험할 수 있습니다.<br />
+        Google AI Studio의 <strong>Gemini API 키</strong>를 입력하면 <code>gemini-4-hydrogen</code> 멀티모달 비전 모델이 정면·뒷면 무브먼트·보증서 사진을 동시에 비교해 실제 시계의 가품 징후와 중고 시세를 정밀 판독합니다.
+      </p>
+      <div class="form-group">
+        <label>Gemini API Key (브라우저 로컬에만 저장)</label>
+        <input type="password" id="inputGeminiKey" class="text-input" placeholder="AIzaSy..." />
+      </div>
+      <div class="modal-actions">
+        <button id="btnClearApiKey" class="btn-ghost">키 삭제 (데모 모드)</button>
+        <button id="btnSaveApiKey" class="btn-primary">저장 및 실시간 AI 활성화</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 스마트폰 어플(PWA) 설치 & QR코드 안내 모달 -->
+  <div id="appGuideModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <button class="modal-close" id="closeAppGuideModal">✕</button>
+      <h3>📲 스마트폰 어플로 설치·사용하기</h3>
+      <p class="modal-desc">
+        타임스캔은 앱스토어 심사 없이 웹페이지 주소 하나로 <strong>아이폰·갤럭시 바탕화면에 진짜 어플처럼 설치(PWA)</strong>해 전체 화면과 카메라 기능을 바로 쓸 수 있습니다.
+      </p>
+
+      <div class="qr-install-box">
+        <img id="appQrImg" alt="스마트폰 접속 QR코드" class="qr-img" />
+        <div class="qr-url-row">
+          <input type="text" id="appShareUrl" class="text-input" readonly />
+          <button type="button" id="btnCopyAppUrl" class="btn-secondary btn-sm">주소 복사</button>
+        </div>
+      </div>
+
+      <button type="button" id="btnInstallPwaDirect" class="btn-primary full-width hidden" style="margin-bottom:14px;">
+        ⚡ 원터치로 내 스마트폰에 어플 바로 설치
+      </button>
+
+      <div class="install-steps-grid">
+        <div class="install-step-card">
+          <strong>🤖 갤럭시 (안드로이드)</strong>
+          <p>크롬 또는 삼성인터넷으로 접속 후 우측 메뉴(<code>⋮</code> 또는 <code>≡</code>) → <strong>[앱 설치]</strong> 또는 <strong>[홈 화면에 추가]</strong> 터치</p>
+        </div>
+        <div class="install-step-card">
+          <strong>🍎 아이폰 (Safari)</strong>
+          <p>사파리 브라우저로 접속 후 하단 <strong>공유 버튼(⬆️)</strong> → 아래로 스크롤하여 <strong>[홈 화면에 추가]</strong> 터치</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

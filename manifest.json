@@ -1,0 +1,19 @@
+{
+  "name": "타임스캔 (TimeScan) - AI 시계 진위·시세 & 중고장터",
+  "short_name": "타임스캔",
+  "description": "사진·캡처 한 장으로 알아보는 중저가 시계 신품가·중고 시세·가품 판독 및 시계 전문 중고거래 웹앱",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#0f172a",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
