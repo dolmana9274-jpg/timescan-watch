@@ -4,3 +4,10 @@ __pycache__/
 *.db-journal
 .env
 .DS_Store
+
+# Android build artifacts
+android-app/.gradle/
+android-app/build/
+android-app/app/build/
+android-app/local.properties
+*.apk

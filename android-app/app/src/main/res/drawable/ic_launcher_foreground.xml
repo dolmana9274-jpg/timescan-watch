@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Watch Strap -->
+    <path
+        android:fillColor="#334155"
+        android:pathData="M43,24h22v60h-22z" />
+    <!-- Watch Bezel -->
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M54,54m-24,0a24,24 0,1 1,48 0a24,24 0,1 1,-48 0" />
+    <!-- Watch Dial -->
+    <path
+        android:fillColor="#0F172A"
+        android:pathData="M54,54m-20,0a20,20 0,1 1,40 0a20,20 0,1 1,-40 0" />
+    <!-- Watch Hands -->
+    <path
+        android:strokeColor="#F8FAFC"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:pathData="M54,54 L46,47" />
+    <path
+        android:strokeColor="#38BDF8"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:pathData="M54,54 L65,44" />
+    <!-- AI Scanner Corner Brackets -->
+    <path
+        android:strokeColor="#38BDF8"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:pathData="M28,36 L28,28 L36,28 M72,28 L80,28 L80,36 M28,72 L28,80 L36,80 M72,80 L80,80 L80,72" />
+</vector>
