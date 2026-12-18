@@ -27,6 +27,7 @@
       </nav>
 
       <div class="header-actions">
+        <button id="btnPhoneQrModal" class="btn-secondary btn-sm" title="휴대폰 카메라로 QR 스캔하여 바로 열기">📱 휴대폰 열기</button>
         <button id="btnShareWebLink" class="btn-ghost btn-sm" title="웹페이지 주소 복사">🔗 링크 복사</button>
         <button id="btnApiKeyModal" class="btn-ai-status" title="Gemini AI 비전 키 설정">
           <span id="aiStatusDot" class="status-dot demo"></span>
@@ -81,14 +82,18 @@
               <p class="drop-title">웹브라우저에서 바로 촬영하거나 사진을 올려주세요</p>
               <p class="drop-desc">당근·번개장터·쇼핑몰 시계 화면을 캡처(<code>Win+Shift+S</code>)한 뒤 <kbd>Ctrl</kbd>+<kbd>V</kbd> 를 눌러도 즉시 판독됩니다.</p>
               <div class="upload-btn-group">
-                <button type="button" id="btnStartLiveCamera" class="btn-primary">
-                  🎥 웹 카메라 바로 켜기
+                <label class="btn-primary">
+                  📷 폰 카메라 바로 촬영
+                  <input type="file" id="phoneCameraInput" accept="image/*" capture="environment" hidden />
+                </label>
+                <button type="button" id="btnStartLiveCamera" class="btn-secondary">
+                  🎥 웹캠 뷰파인더
                 </button>
                 <button type="button" id="btnPasteClipboard" class="btn-paste">
                   📋 캡처 붙여넣기
                 </button>
                 <label class="btn-secondary">
-                  🖼️ 사진 파일 / 폰 카메라
+                  🖼️ 사진 앨범/파일
                   <input type="file" id="fileInput" accept="image/*" hidden />
                 </label>
               </div>
@@ -103,10 +108,14 @@
               <div class="preview-toolbar">
                 <span id="previewFileName" class="file-label">선택된 시계 이미지</span>
                 <div class="preview-actions">
-                  <button type="button" id="btnReopenCamera" class="btn-secondary btn-sm">🎥 재촬영</button>
+                  <label class="btn-secondary btn-sm">
+                    📷 폰 촬영
+                    <input type="file" id="rePhoneCameraInput" accept="image/*" capture="environment" hidden />
+                  </label>
+                  <button type="button" id="btnReopenCamera" class="btn-secondary btn-sm">🎥 웹캠</button>
                   <button type="button" id="btnPasteReplace" class="btn-paste btn-sm">📋 캡처 붙여넣기</button>
                   <label class="btn-ghost btn-sm">
-                    파일 변경
+                    앨범 변경
                     <input type="file" id="reuploadInput" accept="image/*" hidden />
                   </label>
                   <button type="button" id="btnReAnalyze" class="btn-primary btn-sm">🔍 재판독</button>
@@ -370,6 +379,35 @@
       <div class="modal-actions">
         <button id="btnClearApiKey" class="btn-ghost">키 삭제 (스마트 데모)</button>
         <button id="btnSaveApiKey" class="btn-primary">저장 및 실시간 AI 활성화</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 휴대폰 바로 열기 QR 모달 (Cloudflare 모바일 웹) -->
+  <div id="phoneQrModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <button class="modal-close" id="closePhoneQrModal">✕</button>
+      <h3>📱 휴대폰에서 설치 없이 바로 열기</h3>
+      <p class="modal-desc">
+        스마트폰 기본 카메라로 아래 QR 코드를 비추거나 주소를 열면 <strong>앱 설치 없이 아이폰·갤럭시 웹브라우저에서 즉시 시계 촬영 및 가품·시세 판독</strong>이 가능합니다.
+      </p>
+      <div class="qr-install-box">
+        <img
+          id="phoneQrImg"
+          class="qr-img"
+          src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&amp;data=https%3A%2F%2Ftimescan-watch.dolmana1.workers.dev"
+          alt="TimeScan 모바일 웹 QR 코드"
+        />
+        <div class="qr-url-row">
+          <input
+            type="text"
+            id="phoneCloudflareUrl"
+            class="text-input"
+            value="https://timescan-watch.dolmana1.workers.dev"
+            readonly
+          />
+          <button type="button" id="btnCopyQrUrl" class="btn-primary btn-sm">주소 복사</button>
+        </div>
       </div>
     </div>
   </div>

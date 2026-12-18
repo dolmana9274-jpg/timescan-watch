@@ -1044,10 +1044,15 @@ async function initApp() {
   document.getElementById('btnCloseCamera').addEventListener('click', stopLiveCamera);
   document.getElementById('btnCaptureShutter').addEventListener('click', captureLiveCameraFrame);
 
-  // File Pickers
-  ['fileInput', 'reuploadInput'].forEach((id) => {
-    document.getElementById(id).addEventListener('change', (e) => {
-      if (e.target.files && e.target.files[0]) handleWatchImageFile(e.target.files[0]);
+  // File & Native Mobile Camera Pickers
+  ['fileInput', 'reuploadInput', 'phoneCameraInput', 'rePhoneCameraInput'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('change', async (e) => {
+      if (e.target.files && e.target.files[0]) {
+        await handleWatchImageFile(e.target.files[0]);
+        e.target.value = '';
+      }
     });
   });
 
@@ -1201,18 +1206,50 @@ async function initApp() {
   });
 
   // Copy Web Link
+  const CLOUDFLARE_WEB_URL = 'https://timescan-watch.dolmana1.workers.dev';
   document.getElementById('btnShareWebLink').addEventListener('click', async () => {
     const shareUrl =
       location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.protocol === 'file:'
-        ? 'https://dolmana9274-jpg.github.io/timescan-watch/'
+        ? CLOUDFLARE_WEB_URL
         : location.href.split('#')[0];
     try {
       await navigator.clipboard.writeText(shareUrl);
-      showToast('🔗 웹페이지 주소가 복사되었습니다! 앱 설치 없이 카톡·브라우저에서 바로 열립니다.');
+      showToast('🔗 Cloudflare 웹 주소가 복사되었습니다! 카톡·폰 브라우저에서 바로 열립니다.');
     } catch (_) {
       prompt('웹페이지 주소:', shareUrl);
     }
   });
+
+  // Mobile Phone QR Modal
+  const phoneQrModal = document.getElementById('phoneQrModal');
+  if (phoneQrModal) {
+    const urlInput = document.getElementById('phoneCloudflareUrl');
+    const qrImg = document.getElementById('phoneQrImg');
+    const liveUrl =
+      location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.protocol === 'file:'
+        ? CLOUDFLARE_WEB_URL
+        : location.href.split('#')[0];
+    if (urlInput) urlInput.value = liveUrl;
+    if (qrImg) qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(liveUrl)}`;
+
+    document.getElementById('btnPhoneQrModal').addEventListener('click', () => {
+      phoneQrModal.classList.remove('hidden');
+    });
+    document.getElementById('closePhoneQrModal').addEventListener('click', () => {
+      phoneQrModal.classList.add('hidden');
+    });
+    document.getElementById('btnCopyQrUrl').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(liveUrl);
+        showToast('📱 휴대폰 접속 주소가 복사되었습니다!');
+      } catch (_) {
+        prompt('휴대폰 웹 접속 주소:', liveUrl);
+      }
+    });
+    window.addEventListener('click', (e) => {
+      if (e.target === phoneQrModal) phoneQrModal.classList.add('hidden');
+    });
+  }
 
   // API Key Modal
   const apiKeyModal = document.getElementById('apiKeyModal');

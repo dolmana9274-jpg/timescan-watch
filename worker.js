@@ -1,10 +1,3 @@
-import INDEX_HTML from "./index.html";
-import STYLES_CSS from "./styles.css";
-import APP_JS from "./app.js";
-import MANIFEST_JSON from "./manifest.json";
-import SW_JS from "./sw.js";
-import ICON_SVG from "./icon.svg";
-
 const WATCH_CATALOG = [
   {
     id: "tissot-prx-80",
@@ -289,11 +282,6 @@ function jsonResp(data, status = 200) {
   });
 }
 
-function nowKST() {
-  const d = new Date(Date.now() + 9 * 3600 * 1000);
-  return d.toISOString().slice(0, 16).replace("T", " ");
-}
-
 function stripDataUrl(b64, defaultMime = "image/jpeg") {
   let mime = defaultMime;
   if (b64.startsWith("data:") && b64.includes(",")) {
@@ -320,11 +308,11 @@ function buildAuthReport(item, hasBack, hasCert, isFakeDemo = false) {
       { part: "케이스백 & 무브먼트", status: "FAIL", detail: "밸런스휠에 속도 조절용 레귤레이터 핀 2개가 노출됨 — 정품 파워매틱 80(프리스프렁)이 아닌 복제 무브먼트입니다." },
       { part: "보증서 & 시리얼 검증", status: "WARN", detail: "대량 복제된 동일 WS 시리얼 패턴이 의심됩니다. 중고 거래를 즉시 중단하세요." }
     ];
-    res.summary = "⚠️ 주의: 외형은 티쏘 PRX 파워매틱 80을 모방했으나 다이얼 격자, 날짜창 위치, 무브먼트 밸런스휠 구조에서 가품(짝퉁) 징후가 명확히 감지되었습니다. 타임스캔 장터 등록이 자동 차단됩니다.";
+    res.summary = "⚠️ 주의: 외형은 티쏘 PRX 파워매틱 80을 모방했으나 다이얼 격자, 날짜창 위치, 무브먼트 밸런스휠 구조에서 가품(짝퉁) 징후가 명확히 감지되었습니다.";
     return res;
   }
 
-  let baseScore = 87 + (hasBack ? 6 : 0) + (hasCert ? 5 : 0);
+  const baseScore = 87 + (hasBack ? 6 : 0) + (hasCert ? 5 : 0);
   res.auth_score = Math.min(99, baseScore);
   res.auth_verdict = "AUTHENTIC_LIKELY";
   res.auth_headline = hasBack && hasCert
@@ -434,14 +422,10 @@ async function callGeminiVision(frontB64, frontMime, apiKey, backB64 = "", certB
   if (certB64) photoDesc += " 추가 이미지는 보증서/시리얼 카드 사진입니다.";
 
   const prompt =
-    `당신은 대한민국 최고의 시계 감정사, 가품(짝퉁/레플리카) 판독 전문가 및 중고 시세 분석 AI입니다. ${photoDesc} ` +
-    "1) 브랜드(한글+영문), 모델명, 추정 Ref 번호, 무브먼트, 케이스 직경(mm), 방수, 글래스, 한국 공식 신품 정가(retail_price), " +
-    "한국 중고 A급 풀셋 평균 시세(used_avg)와 최저~최고 범위(used_min, used_max)를 분석하세요. " +
-    "2) [진품/가품 정밀 판독]: 다이얼 로고 폰트 자간, 핸즈 비율, 날짜창 정렬, 서브다이얼 간격, 와플/선레이 마감, " +
-    "(뒷면이 있다면) 정품 무브먼트 밸런스휠 구조(프리스프렁 vs 저가 중국산 레귤레이터 핀), 로터 각인을 대조하여 " +
-    "auth_verdict('AUTHENTIC_LIKELY' / 'NEEDS_CHECK' / 'FAKE_SUSPECTED'), auth_score(0~100), " +
-    "4대 부위 판독('다이얼 & 로고 인쇄', '핸즈 & 날짜창 비례', '케이스백 & 무브먼트', '보증서 & 시리얼 검증'), " +
-    "직거래 필수 가품 구별법 3가지(auth_tips)를 한국어 JSON으로 반환하세요.";
+    `당신은 대한민국 시계 감정사, 가품(짝퉁/레플리카) 판독 전문가 및 중고 시세 분석 AI입니다. ${photoDesc} ` +
+    "한국 공식 신품 정가(retail_price)와 현재 한국 중고 시장 A급 풀셋 평균 시세(used_avg) 및 최저~최고 범위(used_min, used_max), " +
+    "그리고 다이얼 로고 자간·날짜창 위치·서브다이얼 간격·뒷면 무브먼트 구조를 정밀 대조한 가품 위험 여부(AUTHENTIC_LIKELY / NEEDS_CHECK / FAKE_SUSPECTED), " +
+    "정품 일치도(0~100), 4대 부위 판독(auth_checks), 직거래 필수 가품 구별법 3가지(auth_tips)를 한국어 JSON으로 반환하세요.";
 
   const input = [
     { type: "text", text: prompt },
@@ -490,84 +474,21 @@ async function callGeminiVision(frontB64, frontMime, apiKey, backB64 = "", certB
   return parsed;
 }
 
+const STATIC_ASSET_PATHS = new Set(["/index.html", "/styles.css", "/app.js", "/icon.svg"]);
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname;
     const method = request.method;
 
-    // Static PWA Assets
-    if (method === "GET") {
-      if (path === "/" || path === "/index.html") {
-        return new Response(INDEX_HTML, { headers: { "Content-Type": "text/html; charset=utf-8" } });
-      }
-      if (path === "/styles.css") {
-        return new Response(STYLES_CSS, { headers: { "Content-Type": "text/css; charset=utf-8" } });
-      }
-      if (path === "/app.js") {
-        return new Response(APP_JS, { headers: { "Content-Type": "application/javascript; charset=utf-8" } });
-      }
-      if (path === "/manifest.json") {
-        return new Response(MANIFEST_JSON, { headers: { "Content-Type": "application/manifest+json; charset=utf-8" } });
-      }
-      if (path === "/sw.js") {
-        return new Response(SW_JS, { headers: { "Content-Type": "application/javascript; charset=utf-8" } });
-      }
-      if (path === "/icon.svg") {
-        return new Response(ICON_SVG, { headers: { "Content-Type": "image/svg+xml; charset=utf-8" } });
-      }
-    }
-
-    // API Routes
+    // 1. API Routes
     if (path === "/api/config" && method === "GET") {
       return jsonResp({ hasServerApiKey: Boolean(env.GEMINI_API_KEY), model: "gemini-4-hydrogen" });
     }
 
     if (path === "/api/catalog" && method === "GET") {
       return jsonResp({ items: WATCH_CATALOG });
-    }
-
-    if (path === "/api/listings" && method === "GET") {
-      const brand = url.searchParams.get("brand") || "ALL";
-      const movement = url.searchParams.get("movement") || "ALL";
-      const sizeGroup = url.searchParams.get("size") || "ALL";
-      const priceGroup = url.searchParams.get("price") || "ALL";
-      const boxOnly = url.searchParams.get("boxOnly") === "1";
-      const searchQ = (url.searchParams.get("q") || "").trim().toLowerCase();
-      const sortBy = url.searchParams.get("sort") || "latest";
-
-      const { results } = await env.DB.prepare("SELECT * FROM listings ORDER BY id DESC").all();
-      const filtered = [];
-      for (const r of results || []) {
-        if (brand !== "ALL" && r.brand_key !== brand) continue;
-        if (movement !== "ALL" && r.movement !== movement) continue;
-        if (sizeGroup === "SMALL" && r.case_mm > 37) continue;
-        if (sizeGroup === "MID" && !(r.case_mm >= 38 && r.case_mm <= 40)) continue;
-        if (sizeGroup === "LARGE" && r.case_mm < 41) continue;
-        if (priceGroup === "UNDER30" && r.price > 300000) continue;
-        if (priceGroup === "30TO70" && !(r.price > 300000 && r.price <= 700000)) continue;
-        if (priceGroup === "70TO120" && !(r.price > 700000 && r.price <= 1200000)) continue;
-        if (priceGroup === "OVER120" && r.price <= 1200000) continue;
-        if (boxOnly && !r.has_box) continue;
-        if (searchQ) {
-          const hay = `${r.brand} ${r.model_name} ${r.ref_number} ${r.location}`.toLowerCase();
-          if (!hay.includes(searchQ)) continue;
-        }
-        const usedAvg = Math.max(r.used_avg || 1, 1);
-        const retail = Math.max(r.retail_price || 1, 1);
-        filtered.push({
-          ...r,
-          deal_diff_pct: Math.round(((r.price - usedAvg) / usedAvg) * 100),
-          retail_discount_pct: Math.round(((retail - r.price) / retail) * 100)
-        });
-      }
-
-      if (sortBy === "price_asc") filtered.sort((a, b) => a.price - b.price);
-      else if (sortBy === "price_desc") filtered.sort((a, b) => b.price - a.price);
-      else if (sortBy === "best_deal") filtered.sort((a, b) => a.deal_diff_pct - b.deal_diff_pct);
-      else if (sortBy === "popular") filtered.sort((a, b) => b.likes - a.likes);
-
-      return jsonResp({ items: filtered, total: filtered.length });
     }
 
     if (path === "/api/analyze" && method === "POST") {
@@ -594,99 +515,29 @@ export default {
       }
     }
 
-    if (path === "/api/listings" && method === "POST") {
-      try {
-        const b = await request.json();
-        const authVerdict = (b.auth_verdict || "AUTHENTIC_LIKELY").trim();
-        if (authVerdict === "FAKE_SUSPECTED") {
-          return jsonResp({ error: "🚨 AI 가품 의심 판정 시계는 타임스캔 장터에 등록할 수 없습니다." }, 400);
-        }
-        const brand = (b.brand || "").trim();
-        const brandKey = (b.brand_key || "Other").trim();
-        const modelName = (b.model_name || "").trim();
-        const refNumber = (b.ref_number || "").trim();
-        const movement = (b.movement || "오토매틱").trim();
-        const caseMm = Number(b.case_mm || 40);
-        const conditionGrade = (b.condition_grade || "A급").trim();
-        const hasBox = b.has_box ? 1 : 0;
-        const purchaseYear = String(b.purchase_year || "2025").trim();
-        const price = Number(b.price || 0);
-        const retailPrice = Number(b.retail_price || price);
-        const usedAvg = Number(b.used_avg || price);
-        const sellerName = (b.seller_name || "타임스캔회원").trim();
-        const location = (b.location || "서울 강남구").trim();
-        const description = (b.description || "").trim();
-        const imageUrl = b.image_url || "";
-        const dialTheme = (b.dial_theme || "prx-blue").trim();
-        const authScore = Number(b.auth_score || 92);
-
-        if (!brand || !modelName || price <= 0) {
-          return jsonResp({ error: "브랜드, 모델명, 판매 가격을 정확히 입력해주세요." }, 400);
-        }
-
-        const createdAt = nowKST();
-        const res = await env.DB.prepare(
-          `INSERT INTO listings (
-            brand, brand_key, model_name, ref_number, movement, case_mm,
-            condition_grade, has_box, purchase_year, price, retail_price, used_avg,
-            seller_name, location, description, image_url, dial_theme, status,
-            likes, is_mine, auth_score, auth_verdict, created_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '판매중', 1, 1, ?, ?, ?)`
-        )
-          .bind(
-            brand, brandKey, modelName, refNumber, movement, caseMm,
-            conditionGrade, hasBox, purchaseYear, price, retailPrice, usedAvg,
-            sellerName, location, description, imageUrl, dialTheme,
-            authScore, authVerdict, createdAt
-          )
-          .run();
-
-        const newId = res.meta?.last_row_id;
-        const row = await env.DB.prepare("SELECT * FROM listings WHERE id = ?").bind(newId).first();
-        return jsonResp({ item: row }, 201);
-      } catch (e) {
-        return jsonResp({ error: `매물 등록 실패: ${String(e.message || e)}` }, 400);
+    // 2. Web Assets (Workers Static Assets binding or D1 site_assets storage)
+    if (method === "GET" || method === "HEAD") {
+      if (env.ASSETS && typeof env.ASSETS.fetch === "function") {
+        return env.ASSETS.fetch(request);
       }
-    }
 
-    const mLike = path.match(/^\/api\/listings\/(\d+)\/like$/);
-    if (mLike && method === "POST") {
-      const id = Number(mLike[1]);
-      await env.DB.prepare("UPDATE listings SET likes = likes + 1 WHERE id = ?").bind(id).run();
-      const row = await env.DB.prepare("SELECT likes FROM listings WHERE id = ?").bind(id).first();
-      if (!row) return jsonResp({ error: "매물을 찾을 수 없습니다." }, 404);
-      return jsonResp({ likes: row.likes });
-    }
-
-    const mInq = path.match(/^\/api\/listings\/(\d+)\/inquiries$/);
-    if (mInq && method === "GET") {
-      const id = Number(mInq[1]);
-      const { results } = await env.DB.prepare("SELECT * FROM inquiries WHERE listing_id = ? ORDER BY id ASC").bind(id).all();
-      return jsonResp({ items: results || [] });
-    }
-    if (mInq && method === "POST") {
-      const id = Number(mInq[1]);
-      const body = await request.json();
-      const sender = (body.sender || "구매희망자").trim();
-      const message = (body.message || "").trim();
-      if (!message) return jsonResp({ error: "메시지를 입력해주세요." }, 400);
-      await env.DB.prepare("INSERT INTO inquiries (listing_id, sender, message, created_at) VALUES (?, ?, ?, ?)")
-        .bind(id, sender, message, nowKST())
-        .run();
-      const { results } = await env.DB.prepare("SELECT * FROM inquiries WHERE listing_id = ? ORDER BY id ASC").bind(id).all();
-      return jsonResp({ items: results || [] }, 201);
-    }
-
-    const mStatus = path.match(/^\/api\/listings\/(\d+)\/status$/);
-    if (mStatus && method === "PATCH") {
-      const id = Number(mStatus[1]);
-      const body = await request.json();
-      const st = (body.status || "판매중").trim();
-      if (!["판매중", "예약중", "판매완료"].includes(st)) {
-        return jsonResp({ error: "유효하지 않은 거래 상태입니다." }, 400);
+      const assetPath = path === "/" ? "/index.html" : path;
+      if (env.DB && STATIC_ASSET_PATHS.has(assetPath)) {
+        const { results } = await env.DB
+          .prepare("SELECT content_type, body FROM site_assets WHERE path = ? ORDER BY chunk_idx ASC")
+          .bind(assetPath)
+          .all();
+        if (results && results.length > 0) {
+          const fullBody = results.map((r) => r.body).join("");
+          return new Response(method === "HEAD" ? null : fullBody, {
+            status: 200,
+            headers: {
+              "Content-Type": results[0].content_type,
+              "Cache-Control": "no-cache"
+            }
+          });
+        }
       }
-      await env.DB.prepare("UPDATE listings SET status = ? WHERE id = ?").bind(st, id).run();
-      return jsonResp({ status: st });
     }
 
     return new Response("Not Found", { status: 404 });

@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "timescan-watch",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-15",
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "timescan-watch-db",
+      "database_id": "9548b50f-64be-48f7-be66-21cc4cd30a27"
+    }
+  ]
+}
